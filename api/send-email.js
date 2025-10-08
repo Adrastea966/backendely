@@ -1,26 +1,28 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY); // api key agregada a vercel
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 export default async function handler(req, res) {
-  // Configurar CORS
-  const allowed = (process.env.ALLOWED_ORIGINS || "")
-    .split(",")
-    .map(s => s.trim())
-    .filter(Boolean);
-  const origin = req.headers.origin || "";
+  // Lista de orígenes permitidos
+  const allowedOrigins = ["https://elydevelopsit.com", "http://localhost:5173"];
+  const origin = req.headers.origin;
 
-  if (allowed.length === 0) {
-    res.setHeader("Access-Control-Allow-Origin", "*"); // desarrollo
-  } else if (allowed.includes(origin)) {
+  // CORS
+  if (allowedOrigins.includes(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
+  } else {
+    res.setHeader("Access-Control-Allow-Origin", "null"); // bloquea otros orígenes
   }
-
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
+  // Preflight request
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  // Solo POST
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
 
   const { nombre, email, mensaje } = req.body || {};
   if (!nombre || !email || !mensaje) {
